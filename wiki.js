@@ -1,0 +1,87 @@
+/* Wildverra Wiki: one page that draws every entry from data.js. */
+{
+const {T,V,R,S,G,N,C,steps,faq,feed,bless,sheet}=window.WV, $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const at=s=>T[s]||V[s]||{n:s};
+/* pictures */
+const ic=i=>i===undefined?'':(k=>`<span class="ic ${'ab'[Math.floor(i/sheet[1])]}" style="--x:${k%sheet[0]};--y:${Math.floor(k/sheet[0])}" aria-hidden="true"></span>`)(i%sheet[1]);
+const icOf=s=>at(s).i!==undefined?ic(at(s).i):`<span class="ic none" aria-hidden="true">${esc(at(s).n[0])}</span>`;
+const link=(s,body,cls='')=>T[s]?`<a href="#${s}" class="${cls}">${body}</a>`:`<span class="${cls||'r'}">${body}</span>`;
+const slot=(s,n='')=>s?(T[s]?`<a class="slot" href="#${s}" title="${esc(at(s).n)}" aria-label="${esc((n?n+' ':'')+at(s).n)}">`:`<span class="slot" title="${esc(at(s).n)}" role="img" aria-label="${esc((n?n+' ':'')+at(s).n)}">`)+icOf(s)+(n&&n!=='1'&&n!==1?`<b>${esc(String(n).replace(' to ','-'))}</b>`:'')+(T[s]?'</a>':'</span>'):'<span class="slot"></span>';
+const card=(s,big)=>link(s,`${icOf(s)}<span>${esc(at(s).n)}${at(s).v?'<br><small>Coming in 1.1</small>':''}</span>`,'card'+(big?' big':''));
+const cards=(l,big)=>`<div class="cards">${l.map(s=>card(s,big)).join('')}</div>`;
+const row=(s,right)=>`<li>${link(s,icOf(s)+`<span>${esc(at(s).n)}</span><em>${esc(right)}</em>`,'r').replace('class="r"',T[s]?'':'class="r"')}</li>`;
+const rows=l=>`<ul class="rows">${l.join('')}</ul>`;
+const cmd=c=>`<div class="cmd"><code>${esc(c)}</code><button type="button" data-copy="${esc(c)}">Copy</button></div>`;
+const h=(t,b)=>b?`<h2>${esc(t)}</h2>${b}`:'';
+/* recipes: [kind, width, parts, result, how many, where] */
+const count=l=>{const m=new Map();for(const x of l)if(x)m.set(x,(m.get(x)||0)+1);return[...m].map(([s,n])=>(n>1?n+' × ':'')+at(s).n).join(', ')};
+const recipe=r=>{const [k,w,g,o,n,by]=r;let c=[...g],cols=w||Math.min(3,c.length);if(k<2){cols=k?(c.length>4?3:Math.min(2,c.length)):w;if(k)while(c.length%cols)c.push(0)}else cols=1;
+ return `<div class="rec"><h3>${k===2?esc(by.join(', ')):k?'Crafting, any order':cols<3&&c.length<=cols*2&&cols<=2?'Crafting, by hand':'Crafting Table'}</h3><div class="craft"><div class="grid" style="--c:${cols}">${c.map(x=>slot(x)).join('')}</div><span class="arr" aria-label="makes"></span>${slot(o,n>1?n:'')}</div><p>${esc(count(g))}</p></div>`};
+const recs=l=>l&&l.length?`<div class="recs">${l.map(i=>recipe(R[i])).join('')}</div>`:'';
+const notes=l=>l&&l.length?`<ul class="notes">${l.map(([i,a,b])=>`<li>${i[0]==='@'?icOf(i.slice(1)):ic(N[i])}<div><b>${esc(a)}</b>${esc(b)}</div></li>`).join('')}</ul>`:'';
+const facts=l=>l&&l.length?`<dl>${l.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`:'';
+const flow=l=>`<div class="flow">${l.map(x=>x==='+'?'<i>+</i>':x==='>'?'<span class="arr" aria-label="leads to"></span>':slot(x)).join('')}</div>`;
+const trade=(who,a,b)=>`<div class="trade">${who}${a.map(x=>slot(x[0],x[1])).join('')}<span class="arr" aria-label="for"></span>${b.map(x=>slot(x[0],x[1])).join('')}</div>`;
+const crumb=l=>`<p class="crumb">${['<a href="#home">Wiki</a>',...l.map(([a,b])=>`<a href="#${a}">${esc(b)}</a>`)].join(' › ')}</p>`;
+const top=(s,t,extra='')=>`<div class="top"><div><h1>${esc(t.n)}</h1>${t.v?'<span class="tag">Coming in version 1.1</span>':''}${t.d?`<p class="lead">${esc(t.d)}</p>`:''}${facts(t.st)}${extra}</div><div class="shot">${t.p?`<img src="pic/${s}.webp" alt="${esc(t.n)}">`:icOf(s)}</div></div>`;
+const all=(k,g)=>Object.keys(T).filter(s=>T[s].k===k&&(!g||T[s].g===g));
+const home=l=>l?h('Where it lives',`<div class="cards">${card('land-'+l,1)}</div>`):'';
+const guide=g=>g?h('Step by step',cards(['guide-'+g],1)):'';
+const secOf=g=>S.find(x=>x[2].includes(g));
+/* pages of one thing */
+const P={
+item(s,t){const q=secOf(t.g),mates=all('item',t.g).filter(x=>x!==s);
+ return crumb([['sec-'+q[0],q[1]],['group-'+t.g.replaceAll('_','-'),G[t.g]]])+`<article class="sheet">${top(s,t)}${h('How to make it',recs(t.r))}${h('Where to get it',t.src?rows(t.src.map(([a,b])=>a?row(a,b):`<li><span class="r">${esc(b)}</span></li>`)):'')}${h('Buy it from villagers',t.sell?t.sell.map(x=>trade(link(x[0],esc(at(x[0]).n)+', '+esc(x[1])),x[2],x[3])).join(''):'')}${h('Good to know',notes(t.no))}${h('What you can make with it',recs(t.u))}${h('Sell it to villagers',t.buy?t.buy.map(x=>trade(link(x[0],esc(at(x[0]).n)+', '+esc(x[1])),x[2],x[3])).join(''):'')}${h('Repair it with',t.rp?cards(t.rp):'')}${h('Repairs',t.rf?cards(t.rf):'')}${s==='item-fallen-star'?guide('star'):''}${h('Command',cmd(t.cmd))}</article>${mates.length?h('More '+G[t.g],cards(mates.slice(0,24))):''}`},
+mob(s,t){const L={animals:['animals','Animals'],monsters:['monsters','Monsters'],bosses:['bosses','Bosses'],folk:['people','Villagers']}[t.g];
+ return crumb([L])+`<article class="sheet">${top(s,t)}${h(t.g==='bosses'||t.g==='monsters'?'How to fight it':'Good to know',notes(t.no))}${h('It drops',t.dr&&t.dr.length?rows(t.dr.map(x=>row(x[0],x[1]+(x[2]==='always'?'':', '+x[2])))):'')}${h('It also gives',t.gi&&t.gi.length?rows(t.gi.map(x=>row(x[0],x[1]+', '+x[2]))):'')}${h('Special trades',t.tr?'<p>Each village has a mix of the usual jobs. Next to the trades of the normal game they offer these.</p>'+t.tr.map(x=>trade(`<span>${esc(x[0])}, level ${x[1]}</span>`,x[2],x[3])).join(''):'')}${home(t.land)}${guide(t.guide)}</article>${h('More '+L[1],cards(all('mob',t.g).filter(x=>x!==s),1))}`},
+place(s,t){return crumb([['places','Places']])+`<article class="sheet">${top(s,t)}${h('Good to know',notes(t.no))}${t.pz?`<h2>How to solve it</h2><details class="ans"><summary>Show the answer</summary><ol>${t.pz.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>`:''}${h('What can be in the chests',t.ch&&t.ch.length?`<p>The number is what lies in one chest, and how often you find it.</p><div class="two">${[0,1].map(k=>{const m=Math.ceil(t.ch.length/2);return rows(t.ch.slice(k*m,k*m+m).map(x=>row(x[0],x[1]+(x[2]==='always'?', always':', '+x[2]))))}).join('')}</div>`:'')}${h('Find it with a command',t.loc&&t.loc.length?'<p>Cheats must be on.</p>'+t.loc.map(cmd).join(''):'')}${home(t.land)}${guide(t.guide)}</article>${h('More places',cards(all('place',t.g).filter(x=>x!==s),1))}`},
+tree(s,t){return crumb([['trees','Trees']])+`<article class="sheet">${top(s,t)}${h('Good to know',notes(t.no))}${home(t.land)}${h('Everything made of its wood',cards(all('item').filter(x=>T[x].g===t.wood||(T[x].g.startsWith('furniture')&&x.startsWith(all('item',t.wood)[0].replace(/-log$/,'')))))) }</article>`},
+land(s,t){const id=s.slice(5),here=(k,g)=>all(k,g).filter(x=>T[x].land===id);
+ return crumb([['lands','Lands']])+`<div class="wide" style="--c:#${t.c[1]}"><img src="pic/${s}.webp" alt="${esc(t.n)}"><div><h1>${esc(t.n)}</h1><p>${esc(t.d)}</p></div></div><article class="sheet"><p>${esc(t.w)} It grows in place of part of: ${esc(t.re.join(', '))}.</p>${h('Find it with a command','<p>Cheats must be on.</p>'+t.loc.map(cmd).join(''))}${h('Trees',here('tree').length?cards(here('tree'),1):'')}${h('Animals and villagers',cards([...here('mob','animals'),...here('mob','folk')],1).replace('<div class="cards"></div>',''))}${h('Monsters',[...here('mob','monsters'),...here('mob','bosses')].length?cards([...here('mob','monsters'),...here('mob','bosses')],1):'')}${h('Places and events',here('place').length?cards(here('place'),1):'')}${h('Blocks and plants',t.bs?cards(t.bs):'')}<h2>Its Blessing</h2><p><b>${esc(t.bl[0])}.</b> ${esc(t.bl[1])} You earn it when you fill the page of this land in the Explorer’s Journal.</p></article>`},
+guide(s,t){return crumb([['guides','Step by step']])+`<article class="sheet">${top(s,t)}<h2>In short</h2>${t.fl.map(flow).join('<div class="down"><span class="arr" aria-label="then"></span></div>')}<h2>All steps</h2><ol class="steps">${t.sp.map(([a,b,c])=>`<li><div><h3>${esc(a)}</h3>${b?`<p>${esc(b)}</p>`:''}${c.length?flow(c):''}</div></li>`).join('')}</ol>${t.nx?`<h2>${esc(t.nx[0])}</h2><p>${esc(t.nx[1])}</p>${cards(t.nx[2],1)}`:''}</article>`}
+};
+/* pages that list things */
+const list=(t,sub,b)=>`${crumb([])}<h1>${esc(t)}</h1>${sub?`<p style="margin-top:12px">${esc(sub)}</p>`:''}<div style="height:12px"></div>${b}`;
+const lands=()=>`<div class="lands">${all('land').map(s=>`<a href="#${s}" style="--c:#${T[s].c[1]}"><img src="pic/${s}.webp" alt="" loading="lazy" width="1200" height="675"><span>${esc(T[s].n)}</span></a>`).join('')}</div>`;
+const groups=l=>l.map(([g,n])=>h(n,cards(all('place',g),1))).join('');
+const L={
+home:()=>`<section class="hero"><img src="pic/hero.webp" alt="A valley with red cedars, dunes, a windmill and the Sleeper Below" width="1600" height="770"><div><h1>Everything in Wildverra</h1><p>Nine new lands, and what you can find, craft, tame and fight in them.</p><a class="btn" href="#start">New here? Start here</a></div></section><h2 style="margin-top:0">Lands</h2>${lands()}<h2>Look something up</h2><div class="cards">${[['animals','Animals',C.animals],['monsters','Monsters',C.monsters],['bosses','Bosses',C.bosses],['people','Villagers',C.villages],['places','Places',C.secrets],['guides','Step by step',C.star],...S.map(([a,b,c])=>['sec-'+a,b,{equipment:C.chakrams,food:C.food,furniture:C.furniture}[a]??at(all('item',c[0])[0]).i])].map(([a,b,i])=>`<a class="card" href="#${a}">${ic(i)}<span>${b}</span></a>`).join('')}</div><h2>Often looked up</h2>${cards(['item-starfall-bow','item-winterember','item-deepwake','item-offering-stone','item-ancient-compass','item-star-pickaxe','item-grappling-hook','item-chakram-diamond','mob-hollow-king','mob-sleeper','mob-sandray','place-moonwell'])}`,
+start:()=>list('Start here','',`<article class="sheet"><ol class="steps" style="margin-top:-16px">${steps.map(([a,b])=>`<li><div><h3>${esc(a)}</h3><p>${esc(b)}</p></div></li>`).join('')}</ol><h2>Good things to make first</h2>${cards(['item-chakram-wood','item-shell-chestplate','item-ember-wool-boots','item-claw-gauntlet','item-petal-parasol','item-fang-blade','item-venison-steak','item-apple-pie'])}<h2>Questions</h2>${faq.map(([a,b])=>`<h3 style="margin:18px 0 6px">${esc(a)}</h3><p>${esc(b)}</p>`).join('')}</article>`),
+lands:()=>list('Lands','They grow in the normal Overworld, in place of part of the lands you know.',lands()),
+animals:()=>list('Animals','What they eat, how to tame them and what you get.',`<div class="sheet"><table class="stack"><thead><tr><th>Animal</th><th>Eats</th><th>To tame it</th><th>For you</th></tr></thead><tbody>${feed.map(([s,a,b,c])=>`<tr><td><a href="#${s}">${icOf(s)}${esc(at(s).n)}</a></td><td data-l="Eats">${esc(a)}</td><td data-l="To tame it">${esc(b||'Cannot be tamed')}</td><td data-l="For you">${esc(c)}</td></tr>`).join('')}</tbody></table></div><h2>All animals</h2>${cards(all('mob','animals'),1)}`),
+monsters:()=>list('Monsters','Each lives in its own land, and each gives a sign before it strikes.',cards(all('mob','monsters'),1)),
+bosses:()=>list('Bosses','',cards(all('mob','bosses').filter(s=>!T[s].v),1)+h('Coming in 1.1',cards(all('mob','bosses').filter(s=>T[s].v),1))),
+people:()=>list('Villagers','They work like any villager. They also buy and sell things of their land.',cards(all('mob','folk'),1)),
+places:()=>list('Places','',groups([['villages','Villages'],['puzzles','Puzzle places'],['sights','Sights'],['road','On the road'],['events','Things that happen']])),
+trees:()=>list('Trees','Eight new woods, each with a full set of blocks and furniture.',cards(all('tree'),1)),
+guides:()=>list('Step by step','The long ways, from the first step to the last.',cards(all('guide'),1)),
+blessings:()=>list('Blessings','Fill a page in the Explorer’s Journal and you earn its Blessing. Turn it on in the journal, one at a time.',`<div class="sheet"><table class="stack"><thead><tr><th>Blessing</th><th>What it does</th><th>Page</th></tr></thead><tbody>${bless.map(([a,b,c])=>`<tr><td><b>${esc(a)}</b></td><td data-l="It does">${esc(b)}</td><td data-l="Page">${c?`<a href="#${c}">${esc(at(c).n)}</a>`:'The Open Road'}</td></tr>`).join('')}</tbody></table></div>`),
+commands:()=>list('Commands','Cheats must be on. To get an item, look at the bottom of its page.',`<div class="sheet"><h2 style="margin-top:0">Find a land</h2>${all('land').map(s=>`<h3 style="margin:14px 0 6px">${esc(T[s].n)}</h3>${T[s].loc.map(cmd).join('')}`).join('')}<h2>Find a place</h2>${all('place').filter(s=>T[s].loc&&T[s].loc.length<3).map(s=>`<h3 style="margin:14px 0 6px">${esc(T[s].n)}${T[s].v?' (coming in 1.1)':''}</h3>${T[s].loc.map(cmd).join('')}`).join('')}<p>Forts, camps, watchtowers and graveyards have one command for each land. You find them on their own pages.</p></div>`)
+};
+for(const [a,b,c] of S){L['sec-'+a]=()=>list(b,'',c.map(g=>h(G[g],cards(all('item',g)))).join(''));for(const g of c)L['group-'+g.replaceAll('_','-')]=()=>crumb([['sec-'+a,b]])+`<h1>${esc(G[g])}</h1><div style="height:18px"></div>${cards(all('item',g))}`}
+/* side bar */
+const sub=(a,n,i,l)=>`<details data-s="${a}"><summary>${ic(i)}<span>${n}</span></summary>${l.map(([x,y])=>`<a href="#${x}">${esc(y)}</a>`).join('')}</details>`;
+const names=l=>l.map(s=>[s,T[s].n]);
+$('nav').innerHTML=`<a href="#start">${ic(C.books)}<span>Start here</span></a>`+sub('lands','Lands',C.lands,[['lands','All lands'],...names(all('land'))])+sub('animals','Animals',C.animals,[['animals','All animals'],...names(all('mob','animals'))])+sub('monsters','Monsters',C.monsters,[['monsters','All monsters'],...names(all('mob','monsters'))])+sub('bosses','Bosses',C.bosses,[['bosses','All bosses'],...names(all('mob','bosses').filter(s=>!T[s].v))])+sub('villages','Villages',C.villages,[...names(all('place','villages')),['people','Villagers']])+sub('places','Places',C.secrets,[['places','All places'],...names([...all('place','puzzles'),...all('place','sights'),...all('place','road')])])+sub('guides','Step by step',C.star,[...names(all('guide')),['blessings','Blessings'],['commands','Commands']])+S.map(([a,b,c])=>sub('sec-'+a,b,{equipment:C.chakrams,food:C.food,furniture:C.furniture}[a]??at(all('item',c[0])[0]).i,[['sec-'+a,'Everything'],...(a==='wood'?[['trees','Trees']]:[]),...c.map(g=>['group-'+g.replaceAll('_','-'),G[g]])])).join('');
+const shut=()=>{document.body.classList.remove('open');$('shade').hidden=true;$('menu').setAttribute('aria-expanded','false')};
+$('menu').onclick=()=>{const o=document.body.classList.toggle('open');$('shade').hidden=!o;$('menu').setAttribute('aria-expanded',o)};$('shade').onclick=shut;
+addEventListener('keydown',e=>{if(e.key==='Escape'){shut();$('hits').hidden=true}});
+/* search */
+const kind={item:t=>G[t.g],mob:t=>({animals:'Animal',monsters:'Monster',bosses:'Boss',folk:'Villager'})[t.g],place:()=>'Place',tree:()=>'Tree',land:()=>'Land',guide:()=>'Step by step'};
+const flat=s=>s.toLowerCase().replace(/[’']/g,'').replace(/-/g,' '),index=Object.keys(T).map(s=>[s,flat(T[s].n)]);let sel=0;
+const search=()=>{const q=flat($('q').value.trim()),b=$('hits');if(!q){b.hidden=true;return}const w=q.split(/\s+/),f=index.map(([s,n])=>[s,w.every(x=>n.includes(x))?(n===q?0:n.startsWith(q)?1:n.includes(' '+q)?2:3)+(T[s].k==='item'&&secOf(T[s].g)[0]==='nature'?.5:0):9,n]).filter(x=>x[1]<9).sort((a,b)=>a[1]-b[1]||a[2].length-b[2].length).slice(0,30);sel=0;
+ b.innerHTML=f.length?f.map(([s],i)=>`<a href="#${s}"${i?'':' class="sel"'}>${icOf(s)}<span>${esc(T[s].n)}</span><small>${esc(kind[T[s].k](T[s]))}</small></a>`).join(''):'<p>Nothing found. Try a shorter word.</p>';b.hidden=false;b.scrollTop=0};
+$('q').oninput=search;$('q').onfocus=search;
+$('q').onkeydown=e=>{const a=[...$('hits').querySelectorAll('a')];if(!a.length||!/^Arrow(Up|Down)$/.test(e.key))return;e.preventDefault();a[sel].classList.remove('sel');sel=(sel+(e.key==='ArrowDown'?1:a.length-1))%a.length;a[sel].classList.add('sel');a[sel].scrollIntoView({block:'nearest'})};
+$('find').onsubmit=e=>{e.preventDefault();const a=$('hits').querySelectorAll('a')[sel];if(a){location.hash=a.getAttribute('href');$('q').blur()}};
+addEventListener('click',async e=>{if(!e.target.closest('#find'))$('hits').hidden=true;const b=e.target.closest('[data-copy]');if(b){try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='Copied'}catch{const r=document.createRange();r.selectNodeContents(b.previousElementSibling);getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='Selected'}setTimeout(()=>b.textContent='Copy',1600)}});
+/* showing the page the address asks for */
+let first=true;
+const show=()=>{let s=location.hash.slice(1)||'home';if(s==='content'){$('content').focus();return}if(!T[s]&&!L[s])s='home';const t=T[s];$('content').innerHTML=t?P[t.k](s,t):L[s]();const n=t?t.n:$('content').querySelector('h1').textContent;document.title=s==='home'?'Wildverra Wiki':n+' - Wildverra Wiki';
+ const g=t?.k==='item'?'group-'+t.g.replaceAll('_','-'):s;for(const a of $('nav').querySelectorAll('a')){const on=a.getAttribute('href')==='#'+g;a.classList.toggle('on',on);if(on){a.setAttribute('aria-current','page');const d=a.closest('details');if(d){for(const o of $('nav').querySelectorAll('details'))o.open=o===d}}else a.removeAttribute('aria-current')}
+ shut();$('hits').hidden=true;if(!first){scrollTo(0,0);$('content').focus({preventScroll:true})}first=false};
+addEventListener('hashchange',show);
+$('links').innerHTML=Object.entries(window.LINKS||{}).filter(x=>/^https:\/\//.test(x[1])).map(([a,b])=>`<a class="btn" href="${esc(b)}">${esc(a)}</a>`).join('');
+show();
+}

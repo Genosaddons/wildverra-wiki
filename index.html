@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wildverra Wiki</title>
+<meta name="claude:search" content="The wiki of Wildverra, a survival add-on for Minecraft Bedrock. Look up every item, crafting recipe, animal, monster, boss, land, village and puzzle place, with drops, chest contents and locate commands. Parchment pages, a leather side bar, a search box and clickable crafting grids, like a game encyclopedia.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Every item, recipe, animal, monster, land and secret of Wildverra, a survival add-on for Minecraft Bedrock.">
+<meta property="og:title" content="Wildverra Wiki">
+<meta property="og:description" content="Every item, recipe, animal, monster, land and secret of Wildverra.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to the page</a>
+<header id="bar">
+ <button id="menu" aria-expanded="false" aria-controls="side"><span></span>Menu</button>
+ <a href="#home" class="mark"><img src="pic/logo.webp" alt="Wildverra Wiki" width="180" height="37"></a>
+</header>
+<div id="shade" hidden></div>
+<aside id="side">
+ <a href="#home" class="logo"><img src="pic/logo.webp" alt="Wildverra" width="900" height="185"><b>Wiki</b></a>
+ <nav id="nav" aria-label="All pages"></nav>
+</aside>
+<div id="page">
+ <form id="find" role="search" autocomplete="off">
+  <input id="q" type="search" placeholder="Search an item, animal or place" aria-label="Search the wiki" aria-controls="hits">
+  <div id="hits" hidden></div>
+ </form>
+ <main id="content" tabindex="-1"><p>Opening the wiki…</p><noscript><p>This wiki needs JavaScript.</p></noscript></main>
+ <footer>
+  <p id="links"></p>
+  <p>This wiki describes Wildverra 1.0.0. Things that are still to come are marked. Wildverra is made by Genos.</p>
+  <p>The pictures are rendered with the add-on’s own models. They are not gameplay screenshots. Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
+ </footer>
+</div>
+<script>
+/* Put your own links between the quotes. An empty one is not shown. */
+window.LINKS = {
+  'Get Wildverra on CurseForge': '',
+  'Watch the trailer': ''
+};
+</script>
+<script src="data.js"></script>
+<script src="wiki.js"></script>
+</body>
+</html>
